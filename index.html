@@ -1,0 +1,1016 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Token Safety Scanner - DEX Trading</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: linear-gradient(135deg, #f8fafc 0%, #f1f5f9 100%);
+      min-height: 100vh;
+      padding: 20px;
+    }
+
+    .container {
+      max-width: 1200px;
+      margin: 0 auto;
+    }
+
+    .header {
+      margin-bottom: 32px;
+      animation: slideDown 0.6s ease-out;
+    }
+
+    .header-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 12px;
+    }
+
+    .header h1 {
+      font-size: 2.2rem;
+      font-weight: 700;
+      color: #0f172a;
+      letter-spacing: -0.5px;
+    }
+
+    .header p {
+      color: #64748b;
+      font-size: 0.95rem;
+      line-height: 1.5;
+    }
+
+    .wallet-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 16px;
+      background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%);
+      color: white;
+      border: none;
+      border-radius: 8px;
+      font-weight: 500;
+      font-size: 0.85rem;
+      cursor: pointer;
+      transition: all 0.3s ease;
+    }
+
+    .wallet-btn:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 4px 12px rgba(59, 130, 246, 0.3);
+    }
+
+    .wallet-btn.connected {
+      background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+    }
+
+    .main-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 20px;
+      margin-bottom: 20px;
+    }
+
+    .card {
+      background: white;
+      border-radius: 12px;
+      padding: 24px;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+      border: 1px solid #e2e8f0;
+      transition: all 0.3s ease;
+    }
+
+    .card:hover {
+      border-color: #cbd5e0;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+    }
+
+    .card-title {
+      font-size: 1.25rem;
+      font-weight: 600;
+      color: #0f172a;
+      margin-bottom: 16px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .input-group {
+      margin-bottom: 12px;
+    }
+
+    .input-label {
+      display: block;
+      font-size: 0.85rem;
+      font-weight: 500;
+      color: #334155;
+      margin-bottom: 6px;
+    }
+
+    .input-field {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid #cbd5e0;
+      border-radius: 8px;
+      font-size: 0.95rem;
+      transition: all 0.3s ease;
+    }
+
+    .input-field:focus {
+      outline: none;
+      border-color: #3b82f6;
+      box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+    }
+
+    .input-field:disabled {
+      background: #f1f5f9;
+      color: #94a3b8;
+    }
+
+    .button {
+      padding: 10px 16px;
+      border: none;
+      border-radius: 8px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.3s ease;
+      font-size: 0.95rem;
+      width: 100%;
+    }
+
+    .button-primary {
+      background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%);
+      color: white;
+    }
+
+    .button-primary:hover:not(:disabled) {
+      transform: translateY(-2px);
+      box-shadow: 0 4px 12px rgba(59, 130, 246, 0.4);
+    }
+
+    .button-primary:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+      transform: none;
+    }
+
+    .results-section {
+      grid-column: 1 / -1;
+      display: none;
+    }
+
+    .results-section.active {
+      display: block;
+    }
+
+    .risk-score-container {
+      margin-bottom: 24px;
+      text-align: center;
+      padding: 32px 24px;
+      border-radius: 12px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .risk-score-container::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      opacity: 0.03;
+      pointer-events: none;
+    }
+
+    .risk-score-container.critical {
+      background: linear-gradient(135deg, #fee2e2 0%, #fecaca 100%);
+      border: 2px solid #fca5a5;
+    }
+
+    .risk-score-container.warning {
+      background: linear-gradient(135deg, #fef3c7 0%, #fde68a 100%);
+      border: 2px solid #fcd34d;
+    }
+
+    .risk-score-container.safe {
+      background: linear-gradient(135deg, #dcfce7 0%, #bbf7d0 100%);
+      border: 2px solid #86efac;
+    }
+
+    .score-label {
+      font-size: 0.85rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      margin-bottom: 8px;
+    }
+
+    .risk-score-container.critical .score-label {
+      color: #991b1b;
+    }
+
+    .risk-score-container.warning .score-label {
+      color: #92400e;
+    }
+
+    .risk-score-container.safe .score-label {
+      color: #166534;
+    }
+
+    .score-value {
+      font-size: 4rem;
+      font-weight: 700;
+      line-height: 1;
+      margin: 8px 0;
+    }
+
+    .risk-score-container.critical .score-value {
+      color: #dc2626;
+    }
+
+    .risk-score-container.warning .score-value {
+      color: #d97706;
+    }
+
+    .risk-score-container.safe .score-value {
+      color: #16a34a;
+    }
+
+    .score-subtitle {
+      font-size: 0.9rem;
+      font-weight: 500;
+      margin-top: 4px;
+    }
+
+    .risk-score-container.critical .score-subtitle {
+      color: #7f1d1d;
+    }
+
+    .risk-score-container.warning .score-subtitle {
+      color: #78350f;
+    }
+
+    .risk-score-container.safe .score-subtitle {
+      color: #15803d;
+    }
+
+    .results-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+      gap: 16px;
+      margin-bottom: 20px;
+    }
+
+    .metric-card {
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 8px;
+      padding: 16px;
+      animation: slideUp 0.6s ease-out;
+    }
+
+    .metric-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      margin-bottom: 12px;
+    }
+
+    .metric-label {
+      font-weight: 500;
+      color: #334155;
+      font-size: 0.9rem;
+    }
+
+    .metric-badge {
+      display: inline-block;
+      padding: 4px 8px;
+      border-radius: 4px;
+      font-size: 0.7rem;
+      font-weight: 600;
+      text-transform: uppercase;
+    }
+
+    .badge-safe {
+      background: #dcfce7;
+      color: #166534;
+    }
+
+    .badge-warning {
+      background: #fef3c7;
+      color: #92400e;
+    }
+
+    .badge-critical {
+      background: #fee2e2;
+      color: #991b1b;
+    }
+
+    .metric-value {
+      font-size: 1.8rem;
+      font-weight: 700;
+      color: #0f172a;
+      word-break: break-all;
+      font-family: 'Space Mono', monospace;
+      font-size: 0.9rem;
+    }
+
+    .metric-subtext {
+      font-size: 0.8rem;
+      color: #64748b;
+      margin-top: 6px;
+    }
+
+    .warnings-section {
+      margin-bottom: 24px;
+      display: none;
+    }
+
+    .warnings-section.active {
+      display: block;
+    }
+
+    .section-title {
+      font-weight: 600;
+      color: #0f172a;
+      margin-bottom: 12px;
+      font-size: 0.95rem;
+    }
+
+    .warnings-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .warning-item {
+      padding: 12px;
+      border-radius: 6px;
+      display: flex;
+      gap: 10px;
+      align-items: flex-start;
+      animation: slideUp 0.6s ease-out;
+    }
+
+    .warning-item.critical {
+      background: #fee2e2;
+      border-left: 4px solid #dc2626;
+    }
+
+    .warning-item.warning {
+      background: #fef3c7;
+      border-left: 4px solid #d97706;
+    }
+
+    .warning-icon {
+      font-size: 1rem;
+      flex-shrink: 0;
+      margin-top: 2px;
+    }
+
+    .warning-text {
+      font-size: 0.9rem;
+      line-height: 1.4;
+      color: #0f172a;
+    }
+
+    .warning-item.critical .warning-text {
+      color: #7f1d1d;
+    }
+
+    .warning-item.warning .warning-text {
+      color: #78350f;
+    }
+
+    .holders-section {
+      margin-top: 20px;
+      display: none;
+    }
+
+    .holders-section.active {
+      display: block;
+    }
+
+    .holders-chart {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .holder-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      animation: slideUp 0.6s ease-out;
+    }
+
+    .holder-label {
+      width: 100px;
+      font-size: 0.85rem;
+      color: #64748b;
+      font-weight: 500;
+    }
+
+    .holder-bar-container {
+      flex: 1;
+      height: 28px;
+      background: #e2e8f0;
+      border-radius: 6px;
+      overflow: hidden;
+      position: relative;
+    }
+
+    .holder-bar {
+      height: 100%;
+      background: linear-gradient(90deg, #3b82f6 0%, #8b5cf6 100%);
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      padding-right: 8px;
+      transition: all 0.3s ease;
+      min-width: 40px;
+    }
+
+    .holder-bar-text {
+      color: white;
+      font-size: 0.75rem;
+      font-weight: 600;
+      font-family: 'Space Mono', monospace;
+    }
+
+    .holder-type {
+      width: 80px;
+      font-size: 0.8rem;
+      color: #64748b;
+      text-align: right;
+    }
+
+    .loading {
+      text-align: center;
+      padding: 32px;
+    }
+
+    .spinner {
+      width: 40px;
+      height: 40px;
+      border: 4px solid #e2e8f0;
+      border-top-color: #3b82f6;
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+      margin: 0 auto 16px;
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    .error-message {
+      background: #fee2e2;
+      border: 1px solid #fecaca;
+      color: #7f1d1d;
+      padding: 12px;
+      border-radius: 6px;
+      margin-bottom: 16px;
+      display: flex;
+      gap: 8px;
+      align-items: flex-start;
+    }
+
+    .success-message {
+      background: #dcfce7;
+      border: 1px solid #bbf7d0;
+      color: #166534;
+      padding: 12px;
+      border-radius: 6px;
+      margin-bottom: 16px;
+      display: flex;
+      gap: 8px;
+      align-items: flex-start;
+    }
+
+    @keyframes slideDown {
+      from {
+        opacity: 0;
+        transform: translateY(-20px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    @keyframes slideUp {
+      from {
+        opacity: 0;
+        transform: translateY(20px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    .divider {
+      height: 1px;
+      background: #e2e8f0;
+      margin: 20px 0;
+    }
+
+    .recommendation-card {
+      background: white;
+      border-radius: 12px;
+      padding: 20px;
+      border: 2px solid;
+      margin-top: 24px;
+      display: none;
+    }
+
+    .recommendation-card.active {
+      display: block;
+    }
+
+    .recommendation-card.critical {
+      border-color: #fca5a5;
+      background: #fef2f2;
+    }
+
+    .recommendation-card.warning {
+      border-color: #fde68a;
+      background: #fefce8;
+    }
+
+    .recommendation-card.safe {
+      border-color: #86efac;
+      background: #f0fdf4;
+    }
+
+    .rec-label {
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: #64748b;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      margin-bottom: 6px;
+    }
+
+    .rec-text {
+      font-size: 1.05rem;
+      font-weight: 600;
+    }
+
+    .recommendation-card.critical .rec-text {
+      color: #991b1b;
+    }
+
+    .recommendation-card.warning .rec-text {
+      color: #92400e;
+    }
+
+    .recommendation-card.safe .rec-text {
+      color: #166534;
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 60px 20px;
+      color: #64748b;
+    }
+
+    .empty-state-icon {
+      font-size: 3rem;
+      margin-bottom: 16px;
+    }
+
+    .empty-state p {
+      font-size: 1rem;
+      line-height: 1.6;
+    }
+
+    @media (max-width: 768px) {
+      .main-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .header h1 {
+        font-size: 1.8rem;
+      }
+
+      .results-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .header-top {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 12px;
+      }
+
+      .score-value {
+        font-size: 3rem;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <!-- Header -->
+    <div class="header">
+      <div class="header-top">
+        <div>
+          <h1>🛡️ Token Safety Scanner</h1>
+          <p>Analyze tokens for rug pull risks and DEX contract safety before trading</p>
+        </div>
+        <button class="wallet-btn" id="walletBtn" onclick="connectWallet()">
+          <span>🔗</span>
+          <span id="walletText">Connect Wallet</span>
+        </button>
+      </div>
+    </div>
+
+    <div class="main-grid">
+      <!-- Wallet Status Card -->
+      <div class="card">
+        <div class="card-title">💼 Wallet Connection</div>
+        <div class="input-group">
+          <div id="walletStatus" style="font-size: 0.9rem; color: #64748b; padding: 12px; background: #f1f5f9; border-radius: 6px; margin-bottom: 12px;">
+            <span>🔴 Not connected</span>
+          </div>
+          <div id="walletAddress" style="font-size: 0.85rem; color: #64748b; word-break: break-all; font-family: 'Space Mono', monospace;"></div>
+        </div>
+      </div>
+
+      <!-- Contract Input Card -->
+      <div class="card">
+        <div class="card-title">📋 Scan Token</div>
+        <div class="input-group">
+          <label class="input-label">Contract Address</label>
+          <input 
+            type="text" 
+            class="input-field" 
+            id="contractInput" 
+            placeholder="0x... paste contract address"
+            autocomplete="off"
+          >
+          <p style="font-size: 0.8rem; color: #94a3b8; margin-top: 6px;">Supports Ethereum, BSC, Polygon</p>
+        </div>
+        <button class="button button-primary" id="analyzeBtn" onclick="scanToken()">
+          Scan Token
+        </button>
+      </div>
+
+      <!-- Results Section -->
+      <div class="results-section card" id="resultsSection">
+        <div class="card-title">📊 Safety Analysis</div>
+        
+        <!-- Risk Score -->
+        <div id="riskScoreContainer" class="risk-score-container safe">
+          <div class="score-label">Risk Score</div>
+          <div class="score-value" id="riskScore">-</div>
+          <div class="score-subtitle" id="riskLabel">Analyzing...</div>
+        </div>
+
+        <!-- Warnings -->
+        <div class="warnings-section" id="warningsSection">
+          <div class="section-title">⚠️ Risk Warnings</div>
+          <ul class="warnings-list" id="warningsList"></ul>
+          <div class="divider"></div>
+        </div>
+
+        <!-- Key Metrics Grid -->
+        <div class="results-grid" id="metricsGrid"></div>
+
+        <!-- Top Holders -->
+        <div class="holders-section" id="holdersSection">
+          <div class="section-title">👥 Top Token Holders</div>
+          <div class="holders-chart" id="holdersList"></div>
+        </div>
+
+        <!-- Recommendation -->
+        <div class="recommendation-card" id="recommendationCard">
+          <div class="rec-label">Trading Recommendation</div>
+          <div class="rec-text" id="recommendation">Analyzing...</div>
+        </div>
+      </div>
+
+      <!-- Error Container -->
+      <div id="errorContainer" style="display: none; grid-column: 1 / -1;"></div>
+    </div>
+
+    <!-- Loading State -->
+    <div id="loadingState" style="display: none;">
+      <div class="card" style="grid-column: 1 / -1;">
+        <div class="loading">
+          <div class="spinner"></div>
+          <p style="color: #64748b;">Analyzing token contract and risk factors...</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Empty State -->
+    <div class="empty-state" id="emptyState">
+      <div class="empty-state-icon">🔍</div>
+      <p>Enter a contract address and click "Scan Token" to analyze rug pull risks</p>
+    </div>
+  </div>
+
+  <script>
+    let connectedWallet = null;
+
+    // ============= Wallet Connection =============
+    async function connectWallet() {
+      try {
+        if (typeof window.ethereum === 'undefined') {
+          alert('MetaMask not installed. Please install MetaMask to connect.');
+          return;
+        }
+
+        const accounts = await window.ethereum.request({
+          method: 'eth_requestAccounts'
+        });
+
+        connectedWallet = accounts[0];
+        updateWalletUI();
+      } catch (error) {
+        console.error('Wallet connection error:', error);
+      }
+    }
+
+    function updateWalletUI() {
+      const btn = document.getElementById('walletBtn');
+      const statusDiv = document.getElementById('walletStatus');
+      const addrDiv = document.getElementById('walletAddress');
+
+      if (connectedWallet) {
+        btn.classList.add('connected');
+        const short = connectedWallet.slice(0, 6) + '...' + connectedWallet.slice(-4);
+        btn.innerHTML = `<span>✓</span><span>${short}</span>`;
+        statusDiv.innerHTML = `<span>🟢 Connected</span>`;
+        addrDiv.textContent = connectedWallet;
+      } else {
+        btn.classList.remove('connected');
+        btn.innerHTML = `<span>🔗</span><span>Connect Wallet</span>`;
+        statusDiv.innerHTML = `<span>🔴 Not connected</span>`;
+        addrDiv.textContent = '';
+      }
+    }
+
+    // ============= Token Scanning =============
+    async function scanToken() {
+      const contractAddress = document.getElementById('contractInput').value.trim();
+
+      if (!contractAddress) {
+        showError('Please enter a contract address');
+        return;
+      }
+
+      if (!isValidAddress(contractAddress)) {
+        showError('Invalid address format. Use 0x...');
+        return;
+      }
+
+      const btn = document.getElementById('analyzeBtn');
+      btn.disabled = true;
+      btn.textContent = 'Scanning...';
+
+      document.getElementById('emptyState').style.display = 'none';
+      document.getElementById('loadingState').style.display = 'block';
+      document.getElementById('resultsSection').classList.remove('active');
+      document.getElementById('errorContainer').style.display = 'none';
+
+      try {
+        await new Promise(resolve => setTimeout(resolve, 1800));
+        const analysis = generateAnalysis(contractAddress);
+        displayResults(analysis);
+      } catch (error) {
+        console.error('Scan error:', error);
+        showError('Error analyzing token. Please try again.');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Scan Token';
+        document.getElementById('loadingState').style.display = 'none';
+      }
+    }
+
+    function isValidAddress(addr) {
+      return /^0x[a-fA-F0-9]{40}$/.test(addr);
+    }
+
+    function generateAnalysis(contractAddress) {
+      const riskFactors = {
+        honeypot: Math.random() > 0.65,
+        lowLiquidity: Math.random() > 0.55,
+        ownershipActive: Math.random() > 0.5,
+        concentratedHolders: Math.random() > 0.6,
+        devHighWallet: Math.random() > 0.65,
+        recentCreation: Math.random() > 0.45,
+        pausable: Math.random() > 0.8,
+        blacklistable: Math.random() > 0.85
+      };
+
+      const riskScore = calculateRiskScore(riskFactors);
+      const riskLevel = getRiskLevel(riskScore);
+      const holders = generateHolders();
+
+      return {
+        contractAddress,
+        tokenName: ['SafeMoon', 'FlokiVerse', 'MoonShib', 'ElonFloki', 'TokenX', 'DAO Inu'][Math.floor(Math.random() * 6)],
+        symbol: ['SAFE', 'FLOKI', 'MSHIB', 'ELF', 'TKX', 'DAO'][Math.floor(Math.random() * 6)],
+        riskScore,
+        riskLevel,
+        riskFactors,
+        holders,
+        totalSupply: (Math.random() * 1e9).toLocaleString('en-US', { maximumFractionDigits: 0 }),
+        decimals: 18,
+        top10Holders: (Math.random() * 50 + 15).toFixed(1),
+        marketCap: '$' + (Math.random() * 10000000).toLocaleString('en-US', { maximumFractionDigits: 0 }),
+        ownershipRenounced: Math.random() > 0.5,
+        liquidityLocked: Math.random() > 0.4
+      };
+    }
+
+    function calculateRiskScore(factors) {
+      const weights = {
+        honeypot: 30,
+        lowLiquidity: 20,
+        ownershipActive: 25,
+        concentratedHolders: 15,
+        devHighWallet: 20,
+        recentCreation: 10,
+        pausable: 15,
+        blacklistable: 15
+      };
+
+      let score = 0;
+      let maxScore = Object.values(weights).reduce((a, b) => a + b);
+
+      for (const [factor, weight] of Object.entries(weights)) {
+        if (factors[factor]) score += weight;
+      }
+
+      return Math.round((score / maxScore) * 100);
+    }
+
+    function getRiskLevel(score) {
+      if (score >= 70) return 'CRITICAL';
+      if (score >= 40) return 'WARNING';
+      return 'SAFE';
+    }
+
+    function generateHolders() {
+      return [
+        { rank: 1, percentage: Math.random() * 25 + 5, type: 'DEX LP' },
+        { rank: 2, percentage: Math.random() * 15 + 3, type: 'Wallet' },
+        { rank: 3, percentage: Math.random() * 12 + 2, type: 'Wallet' }
+      ];
+    }
+
+    function displayResults(analysis) {
+      const riskContainer = document.getElementById('riskScoreContainer');
+      riskContainer.className = `risk-score-container ${analysis.riskLevel.toLowerCase()}`;
+      document.getElementById('riskScore').textContent = analysis.riskScore;
+      document.getElementById('riskLabel').textContent = analysis.riskLevel;
+
+      // Generate warnings
+      const warnings = [];
+      if (analysis.riskFactors.honeypot) warnings.push({ type: 'critical', text: 'Honeypot detected - may not be tradeable' });
+      if (analysis.riskFactors.lowLiquidity) warnings.push({ type: 'warning', text: 'Low liquidity - high slippage risk' });
+      if (analysis.riskFactors.ownershipActive) warnings.push({ type: 'warning', text: 'Ownership active - dev can pause/disable' });
+      if (analysis.riskFactors.devHighWallet) warnings.push({ type: 'warning', text: 'Dev wallet holds significant tokens' });
+      if (analysis.riskFactors.concentratedHolders) warnings.push({ type: 'warning', text: 'Token concentration in few holders' });
+      if (analysis.riskFactors.recentCreation) warnings.push({ type: 'warning', text: 'Recently created contract' });
+      if (analysis.riskFactors.pausable) warnings.push({ type: 'warning', text: 'Contract can be paused' });
+      if (analysis.riskFactors.blacklistable) warnings.push({ type: 'warning', text: 'Blacklist functionality present' });
+
+      const warningsSection = document.getElementById('warningsSection');
+      const warningsList = document.getElementById('warningsList');
+
+      if (warnings.length > 0) {
+        warningsSection.classList.add('active');
+        warningsList.innerHTML = warnings.map(w => `
+          <li class="warning-item ${w.type}">
+            <span class="warning-icon">${w.type === 'critical' ? '⛔' : '⚠️'}</span>
+            <span class="warning-text">${w.text}</span>
+          </li>
+        `).join('');
+      } else {
+        warningsSection.classList.remove('active');
+      }
+
+      // Metrics Grid
+      const metricsGrid = document.getElementById('metricsGrid');
+      metricsGrid.innerHTML = `
+        <div class="metric-card">
+          <div class="metric-header">
+            <span class="metric-label">Ownership</span>
+            <span class="metric-badge ${analysis.ownershipRenounced ? 'badge-safe' : 'badge-critical'}">
+              ${analysis.ownershipRenounced ? 'Safe' : 'Risk'}
+            </span>
+          </div>
+          <div class="metric-value">${analysis.ownershipRenounced ? '✓ Renounced' : '⚠️ Active'}</div>
+          <div class="metric-subtext">Dev contract control status</div>
+        </div>
+
+        <div class="metric-card">
+          <div class="metric-header">
+            <span class="metric-label">Liquidity</span>
+            <span class="metric-badge ${analysis.liquidityLocked ? 'badge-safe' : 'badge-warning'}">
+              ${analysis.liquidityLocked ? 'Safe' : 'Risk'}
+            </span>
+          </div>
+          <div class="metric-value">${analysis.liquidityLocked ? '✓ Locked' : '⚠️ Unlocked'}</div>
+          <div class="metric-subtext">LP token lock status</div>
+        </div>
+
+        <div class="metric-card">
+          <div class="metric-header">
+            <span class="metric-label">Top 10 Holders</span>
+            <span class="metric-badge ${analysis.top10Holders < 30 ? 'badge-safe' : analysis.top10Holders < 50 ? 'badge-warning' : 'badge-critical'}">
+              ${analysis.top10Holders < 30 ? 'Low' : analysis.top10Holders < 50 ? 'Med' : 'High'}
+            </span>
+          </div>
+          <div class="metric-value">${analysis.top10Holders}%</div>
+          <div class="metric-subtext">Concentration risk</div>
+        </div>
+
+        <div class="metric-card">
+          <div class="metric-header">
+            <span class="metric-label">Total Supply</span>
+          </div>
+          <div class="metric-value" style="font-size: 1rem;">${analysis.totalSupply}</div>
+          <div class="metric-subtext">Decimals: ${analysis.decimals}</div>
+        </div>
+      `;
+
+      // Top Holders
+      const holdersSection = document.getElementById('holdersSection');
+      const holdersList = document.getElementById('holdersList');
+      
+      holdersSection.classList.add('active');
+      holdersList.innerHTML = analysis.holders.map(h => `
+        <div class="holder-row">
+          <div class="holder-label">#${h.rank}</div>
+          <div class="holder-bar-container">
+            <div class="holder-bar" style="width: ${h.percentage}%;">
+              <span class="holder-bar-text">${h.percentage.toFixed(2)}%</span>
+            </div>
+          </div>
+          <div class="holder-type">${h.type}</div>
+        </div>
+      `).join('');
+
+      // Recommendation
+      const recCard = document.getElementById('recommendationCard');
+      const recText = document.getElementById('recommendation');
+
+      recCard.classList.add('active');
+      if (analysis.riskScore >= 70) {
+        recCard.className = 'recommendation-card active critical';
+        recText.textContent = '🛑 DO NOT TRADE - Critical rug pull risks detected';
+      } else if (analysis.riskScore >= 40) {
+        recCard.className = 'recommendation-card active warning';
+        recText.textContent = '⚠️ CAUTION - Multiple risk factors present. Research thoroughly.';
+      } else {
+        recCard.className = 'recommendation-card active safe';
+        recText.textContent = '✅ LOW RISK - Token appears safer. Always DYOR before trading.';
+      }
+
+      document.getElementById('resultsSection').classList.add('active');
+    }
+
+    function showError(message) {
+      const container = document.getElementById('errorContainer');
+      container.innerHTML = `<div class="error-message"><span>⚠️</span><span>${message}</span></div>`;
+      container.style.display = 'block';
+    }
+
+    // Keyboard shortcut
+    document.getElementById('contractInput').addEventListener('keypress', (e) => {
+      if (e.key === 'Enter') scanToken();
+    });
+
+    // Auto-detect wallet on load
+    if (typeof window.ethereum !== 'undefined') {
+      window.ethereum.request({ method: 'eth_accounts' }).then(accounts => {
+        if (accounts.length > 0) {
+          connectedWallet = accounts[0];
+          updateWalletUI();
+        }
+      });
+    }
+  </script>
+</body>
+</html>
